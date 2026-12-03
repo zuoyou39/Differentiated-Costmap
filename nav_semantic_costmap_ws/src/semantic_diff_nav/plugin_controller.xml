@@ -1,0 +1,6 @@
+<library path="semantic_diff_nav_controller">
+  <class type="semantic_diff_nav::SemanticMpcController"
+         base_class_type="nav2_core::Controller">
+    <description>Sampling MPC with semantic grid cost and velocity-limit terms</description>
+  </class>
+</library>

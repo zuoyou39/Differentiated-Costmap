@@ -1,0 +1,279 @@
+# Fixed Humble Nav2 params for semantic differential inflation + SemanticMPC
+# Costmap blocks MUST use local_costmap/local_costmap (multi-node YAML), not flat dicts on controller_server.
+
+amcl:
+  ros__parameters:
+    use_sim_time: false
+    base_frame_id: base_footprint
+    global_frame: map
+    odom_frame_id: odom_combined
+    scan_topic: scan
+
+map_server:
+  ros__parameters:
+    use_sim_time: false
+    yaml_filename: ""
+
+controller_server:
+  ros__parameters:
+    use_sim_time: false
+    controller_frequency: 20.0
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.001
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.3
+    progress_checker_plugin: "progress_checker"
+    goal_checker_plugins: ["general_goal_checker"]
+    controller_plugins: ["FollowPath"]
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      required_movement_radius: 0.5
+      movement_time_allowance: 10.0
+    general_goal_checker:
+      stateful: true
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.25
+      yaw_goal_tolerance: 0.25
+    FollowPath:
+      plugin: "semantic_diff_nav::SemanticMpcController"
+      horizon: 12
+      dt: 0.1
+      sample_vx: 7
+      sample_vy: 7
+      sample_w: 9
+      max_vx: 0.5
+      max_vy: 0.5
+      max_w: 1.2
+      max_accel: 0.8
+      max_dw: 1.5
+      w_track: 1.0
+      w_ctrl: 0.05
+      w_cost: 0.15
+      w_vlim: 1.0
+      v_free: 0.5
+      goal_tol: 0.25
+      vmax_topic: "/semantic_vmax_grid"
+
+planner_server:
+  ros__parameters:
+    use_sim_time: false
+    expected_planner_frequency: 5.0
+    planner_plugins: ["GridBased"]
+    GridBased:
+      plugin: "nav2_navfn_planner/NavfnPlanner"
+      tolerance: 0.5
+      use_astar: true
+      allow_unknown: false
+
+smoother_server:
+  ros__parameters:
+    use_sim_time: false
+    smoother_plugins: ["simple_smoother"]
+    simple_smoother:
+      plugin: "nav2_smoother::SimpleSmoother"
+      tolerance: 1.0e-10
+      max_its: 1000
+      do_refinement: true
+
+behavior_server:
+  ros__parameters:
+    use_sim_time: false
+    local_costmap_topic: local_costmap/costmap_raw
+    global_costmap_topic: global_costmap/costmap_raw
+    local_footprint_topic: local_costmap/published_footprint
+    global_footprint_topic: global_costmap/published_footprint
+    cycle_frequency: 10.0
+    behavior_plugins: ["spin", "backup", "wait"]
+    spin:
+      plugin: "nav2_behaviors/Spin"
+    backup:
+      plugin: "nav2_behaviors/BackUp"
+    wait:
+      plugin: "nav2_behaviors/Wait"
+    global_frame: odom_combined
+    robot_base_frame: base_footprint
+    transform_tolerance: 0.1
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 1.0
+    min_rotational_vel: 0.4
+    rotational_acc_lim: 3.2
+
+bt_navigator:
+  ros__parameters:
+    use_sim_time: false
+    global_frame: map
+    robot_base_frame: base_footprint
+    odom_topic: odom
+    bt_loop_duration: 10
+    default_server_timeout: 20
+    enable_groot_monitoring: false
+
+waypoint_follower:
+  ros__parameters:
+    use_sim_time: false
+    loop_rate: 20
+    stop_on_failure: false
+    waypoint_task_executor_plugin: "wait_at_waypoint"
+    wait_at_waypoint:
+      plugin: "nav2_waypoint_follower::WaitAtWaypoint"
+      enabled: true
+      waypoint_pause_duration: 200
+
+velocity_smoother:
+  ros__parameters:
+    use_sim_time: false
+    smoothing_frequency: 20.0
+    scale_velocities: false
+    feedback: "OPEN_LOOP"
+    max_velocity: [0.5, 0.5, 1.2]
+    min_velocity: [-0.5, -0.5, -1.2]
+    max_accel: [0.8, 0.8, 1.5]
+    max_decel: [-0.8, -0.8, -1.5]
+    odom_topic: "odom"
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      update_frequency: 5.0
+      publish_frequency: 5.0
+      global_frame: odom_combined
+      robot_base_frame: base_footprint
+      use_sim_time: false
+      rolling_window: true
+      width: 4
+      height: 4
+      resolution: 0.05
+      robot_radius: 0.22
+      always_send_full_costmap: true
+      plugins: ["obstacle_layer", "semantic_cost_velocity_layer", "inflation_layer"]
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        observation_sources: scan
+        scan:
+          topic: /scan
+          max_obstacle_height: 2.0
+          clearing: true
+          marking: true
+          data_type: "LaserScan"
+          obstacle_min_range: 0.12
+          raytrace_min_range: 0.12
+          obstacle_max_range: 3.5
+          raytrace_max_range: 4.0
+      semantic_cost_velocity_layer:
+        plugin: "semantic_diff_nav::SemanticCostVelocityLayer"
+        enabled: true
+        topic: "/semantic_obstacles"
+        obstacle_timeout_sec: 0.8
+        c_max: 253.0
+        v_free: 0.5
+        default_body_radius: 0.20
+        publish_debug_grids: true
+        publish_vmax_grid: true
+        # Was 0.9 — ignored near obstacles and made paths cut through them
+        min_ignore_range: 0.12
+        ignore_near_robot_m: 0.12
+        static.r_ban: 0.20
+        static.r_inf: 0.20
+        static.theta_c: 8.0
+        static.s_v: 6.0
+        static.x0: 0.45
+        semi.r_ban: 0.25
+        semi.r_inf: 0.50
+        semi.theta_c: 9.0
+        semi.s_v: 8.0
+        semi.x0: 0.42
+        dynamic.r_ban: 0.25
+        dynamic.r_inf: 0.90
+        dynamic.theta_c: 11.0
+        dynamic.s_v: 12.0
+        dynamic.x0: 0.38
+        unknown.r_ban: 0.25
+        unknown.r_inf: 0.50
+        unknown.theta_c: 9.0
+        unknown.s_v: 9.0
+        unknown.x0: 0.42
+        far.r_ban: 0.25
+        far.r_inf: 0.50
+        far.theta_c: 8.0
+        far.s_v: 8.0
+        far.x0: 0.45
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        inflation_radius: 0.25
+        cost_scaling_factor: 3.0
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      update_frequency: 2.0
+      publish_frequency: 1.0
+      global_frame: map
+      robot_base_frame: base_footprint
+      use_sim_time: false
+      robot_radius: 0.22
+      resolution: 0.05
+      track_unknown_space: true
+      always_send_full_costmap: true
+      plugins: ["static_layer", "obstacle_layer", "semantic_cost_velocity_layer", "inflation_layer"]
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_subscribe_transient_local: true
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        observation_sources: scan
+        scan:
+          topic: /scan
+          max_obstacle_height: 2.0
+          clearing: true
+          marking: true
+          data_type: "LaserScan"
+          obstacle_min_range: 0.12
+          raytrace_min_range: 0.12
+          obstacle_max_range: 3.5
+          raytrace_max_range: 4.0
+      semantic_cost_velocity_layer:
+        plugin: "semantic_diff_nav::SemanticCostVelocityLayer"
+        enabled: true
+        topic: "/semantic_obstacles"
+        obstacle_timeout_sec: 0.8
+        c_max: 253.0
+        v_free: 0.5
+        default_body_radius: 0.20
+        publish_debug_grids: false
+        publish_vmax_grid: false
+        min_ignore_range: 0.12
+        ignore_near_robot_m: 0.12
+        static.r_ban: 0.20
+        static.r_inf: 0.20
+        static.theta_c: 8.0
+        static.s_v: 6.0
+        static.x0: 0.45
+        semi.r_ban: 0.25
+        semi.r_inf: 0.50
+        semi.theta_c: 9.0
+        semi.s_v: 8.0
+        semi.x0: 0.42
+        dynamic.r_ban: 0.25
+        dynamic.r_inf: 0.90
+        dynamic.theta_c: 11.0
+        dynamic.s_v: 12.0
+        dynamic.x0: 0.38
+        unknown.r_ban: 0.25
+        unknown.r_inf: 0.50
+        unknown.theta_c: 9.0
+        unknown.s_v: 9.0
+        unknown.x0: 0.42
+        far.r_ban: 0.25
+        far.r_inf: 0.50
+        far.theta_c: 8.0
+        far.s_v: 8.0
+        far.x0: 0.45
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        inflation_radius: 0.25
+        cost_scaling_factor: 3.0

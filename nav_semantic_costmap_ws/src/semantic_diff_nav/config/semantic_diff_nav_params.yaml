@@ -1,0 +1,73 @@
+# Semantic cost-velocity params for 48cm x 40cm mecanum robot
+# static: smallest band; dynamic: larger ban/inf + stronger slowdown
+controller_server:
+  ros__parameters:
+    controller_plugins: ["FollowPath"]
+    FollowPath:
+      plugin: "semantic_diff_nav::SemanticMpcController"
+      horizon: 12
+      dt: 0.1
+      sample_vx: 7
+      sample_vy: 7
+      sample_w: 9
+      max_vx: 0.5
+      max_vy: 0.5
+      max_w: 1.2
+      max_accel: 0.8
+      max_dw: 1.5
+      w_track: 1.0
+      w_ctrl: 0.05
+      w_cost: 0.02
+      w_vlim: 1.0
+      v_free: 0.5
+      goal_tol: 0.25
+      vmax_topic: "/semantic_vmax_grid"
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      plugins: ["obstacle_layer", "semantic_cost_velocity_layer", "inflation_layer"]
+      semantic_cost_velocity_layer:
+        plugin: "semantic_diff_nav::SemanticCostVelocityLayer"
+        enabled: true
+        topic: "/semantic_obstacles"
+        obstacle_timeout_sec: 0.8
+        c_max: 253.0
+        v_free: 0.5
+        default_body_radius: 0.20
+        publish_debug_grids: true
+        publish_vmax_grid: true
+        min_ignore_range: 0.9
+        ignore_near_robot_m: 0.9
+        # static: red-only (r_inf==r_ban); semi/dynamic: dual-layer with paper contrast
+        static:   {r_ban: 0.20, r_inf: 0.20, theta_c: 8.0,  s_v: 6.0,  x0: 0.45}
+        semi:     {r_ban: 0.25, r_inf: 0.50, theta_c: 9.0,  s_v: 8.0,  x0: 0.42}
+        dynamic:  {r_ban: 0.25, r_inf: 0.90, theta_c: 11.0, s_v: 12.0, x0: 0.38}
+        unknown:  {r_ban: 0.25, r_inf: 0.50, theta_c: 9.0,  s_v: 9.0,  x0: 0.42}
+        far:      {r_ban: 0.25, r_inf: 0.50, theta_c: 8.0,  s_v: 8.0,  x0: 0.45}
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        inflation_radius: 0.20
+        cost_scaling_factor: 3.0
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      plugins: ["static_layer", "obstacle_layer", "semantic_cost_velocity_layer", "inflation_layer"]
+      semantic_cost_velocity_layer:
+        plugin: "semantic_diff_nav::SemanticCostVelocityLayer"
+        enabled: true
+        topic: "/semantic_obstacles"
+        obstacle_timeout_sec: 0.8
+        c_max: 253.0
+        v_free: 0.5
+        default_body_radius: 0.20
+        publish_debug_grids: false
+        publish_vmax_grid: false
+        min_ignore_range: 0.9
+        ignore_near_robot_m: 0.9
+        static:   {r_ban: 0.20, r_inf: 0.20, theta_c: 8.0,  s_v: 6.0,  x0: 0.45}
+        semi:     {r_ban: 0.25, r_inf: 0.50, theta_c: 9.0,  s_v: 8.0,  x0: 0.42}
+        dynamic:  {r_ban: 0.25, r_inf: 0.90, theta_c: 11.0, s_v: 12.0, x0: 0.38}
+        unknown:  {r_ban: 0.25, r_inf: 0.50, theta_c: 9.0,  s_v: 9.0,  x0: 0.42}
+        far:      {r_ban: 0.25, r_inf: 0.50, theta_c: 8.0,  s_v: 8.0,  x0: 0.45}

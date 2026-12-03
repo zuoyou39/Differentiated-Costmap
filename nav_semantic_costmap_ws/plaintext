@@ -1,0 +1,62 @@
+nav_semantic_costmap_ws/
+├── bringup_semantic_nav.sh          # 启动用法提示（打印 source / launch 命令）
+├── build/ install/ log/             # colcon 编译产物
+└── src/
+    │
+    ├── semantic_obstacle_msgs        # 自定义消息包（纯接口，无业务代码；融合与导航共用）
+    │   ├── msg/
+    │   │   ├── SemanticObstacle.msg        # 单个语义障碍：position,type,radius,points
+    │   │   │                               # type: 0静 1准静 2动 3未知 4远距离语义
+    │   │   ├── SemanticObstacleArray.msg   # 障碍数组，fusion_node 发布 /semantic_obstacles
+    │   │   ├── YoloInstance.msg            # 单个 YOLO 实例：cx,cy,class_id,conf,框
+    │   │   └── YoloInstanceArray.msg       # 实例数组；instances[i] 对应 seg_mask 像素值 i+1
+    │   ├── package.xml
+    │   └── CMakeLists.txt
+    │
+    ├── semantic_diff_nav             # 【当前主用】语义代价-速度层 + 语义 MPC 控制器插件
+    │   ├── include/semantic_diff_nav/
+    │   │   ├── semantic_cost_velocity_layer.hpp  # 双层膨胀 + 代价/速度约束 Layer
+    │   │   ├── semantic_mpc_controller.hpp       # 采样 MPC Controller
+    │   │   └── sigmoid_model.hpp                 # 非线性代价/速度模型
+    │   ├── src/
+    │   │   ├── semantic_cost_velocity_layer.cpp
+    │   │   └── semantic_mpc_controller.cpp
+    │   ├── config/
+    │   │   └── semantic_diff_nav_params.yaml     # 各类障碍 r_ban/r_inf、插件与导航参数
+    │   ├── plugin_costmap.xml        # 注册 SemanticCostVelocityLayer
+    │   ├── plugin_controller.xml     # 注册 SemanticMpcController
+    │   ├── package.xml
+    │   └── CMakeLists.txt
+    │
+    ├── semantic_costmap_plugin       # 【早期/备选】另一套语义障碍 costmap 层（与 diff_nav 二选一）
+    │   ├── include/
+    │   ├── src/
+    │   │   └── semantic_obstacle_layer.cpp # Nav2 costmap_2d 自定义层插件
+    │   ├── plugin.xml
+    │   ├── package.xml
+    │   └── CMakeLists.txt
+    │
+    ├── semantic_inflation_vis        # 语义双层膨胀可视化节点（C++，RViz 调试用）
+    │   ├── src/semantic_inflation_vis.cpp
+    │   ├── package.xml / CMakeLists.txt
+    │   └── 功能：订阅 /semantic_obstacles，按 type 画差异化红/蓝膨胀
+    │       （Marker / 栅格可视化，便于对照论文实验图）
+    │
+    └── semantic_nav_launch           # 启动文件包（ament_python）
+        ├── map/
+        │   ├── my_map.pgm
+        │   └── my_map.yaml           # 已保存占用栅格地图
+        ├── config/
+        │   ├── slam_toolbox_mapping.yaml    # slam_toolbox 建图参数
+        │   ├── amcl_params.yaml             # AMCL 定位参数
+        │   ├── nav2_params.yaml             # Nav2 参数
+        │   └── costmap_common_params.yaml   # 代价地图公共参数
+        ├── launch/
+        │   ├── slam_mapping.launch.py              # 建图：slam_toolbox
+        │   ├── nav2_with_semantic_improved.launch.py # 定位+Nav2+语义可视化等
+        │   └── bringup_semantic_nav.launch.py      # 模块化一键：底盘/YOLO/融合/导航开关
+        ├── semantic_nav_launch/
+        │   └── goal_pose_bridge.py   # 目标点桥接节点（console: goal_pose_bridge）
+        ├── resource/
+        ├── setup.py / setup.cfg / package.xml
+        └── test/                     # flake8 等测试占位

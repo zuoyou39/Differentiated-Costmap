@@ -1,0 +1,7 @@
+<library path="lib/libsemantic_costmap_plugin">
+  <class type="semantic_costmap_plugin::SemanticObstacleLayer"
+         base_class_type="nav2_costmap_2d::Layer">
+    <description>Nav2 costmap layer for semantic obstacle with different inflation radius</description>
+  </class>
+</library>
+

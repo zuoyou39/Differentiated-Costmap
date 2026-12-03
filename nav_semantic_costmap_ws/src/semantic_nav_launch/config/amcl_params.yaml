@@ -1,0 +1,37 @@
+amcl:
+  ros__parameters:
+    # 帧配置，非常重要
+    global_frame: map
+    odom_frame_id: odom_combined
+    base_frame_id: base_footprint
+    scan_topic: scan
+    tf_broadcast: true
+    transform_tolerance: 0.5
+
+    # 粒子参数
+    min_particles: 200
+    max_particles: 2000
+    alpha1: 0.2
+    alpha2: 0.2
+    alpha3: 0.2
+    alpha4: 0.2
+    alpha5: 0.2
+
+    # 激光观测模型
+    laser_max_range: 12.0
+    laser_min_range: 0.15
+    z_hit: 0.95
+    z_short: 0.05
+    z_max: 0.05
+    z_rand: 0.05
+    sigma_hit: 0.2
+    weight_hit: 1.0
+    weight_short: 0.1
+    weight_max: 0.1
+    weight_rand: 0.05
+
+    update_min_d: 0.2
+    update_min_a: 0.2
+    resample_interval: 1
+    save_pose_rate: 0.5
+    robot_model_type: "nav2_amcl::OmniMotionModel"

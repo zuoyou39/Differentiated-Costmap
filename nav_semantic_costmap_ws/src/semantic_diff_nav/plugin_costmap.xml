@@ -1,0 +1,6 @@
+<library path="semantic_diff_nav_costmap">
+  <class type="semantic_diff_nav::SemanticCostVelocityLayer"
+         base_class_type="nav2_costmap_2d::Layer">
+    <description>Sigmoid dual-channel semantic cost and velocity constraint layer</description>
+  </class>
+</library>
