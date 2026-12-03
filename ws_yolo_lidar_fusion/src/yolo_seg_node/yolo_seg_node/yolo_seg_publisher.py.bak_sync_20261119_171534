@@ -1,0 +1,147 @@
+import rclpy
+from rclpy.node import Node
+from sensor_msgs.msg import Image
+from cv_bridge import CvBridge
+import cv2
+from ultralytics import YOLO
+import numpy as np
+
+from semantic_obstacle_msgs.msg import YoloInstance, YoloInstanceArray
+
+
+# Distinct BGR colors for instance visualization in RViz
+_PALETTE = np.array([
+    [0, 0, 0],
+    [0, 0, 255],
+    [0, 255, 0],
+    [255, 0, 0],
+    [0, 255, 255],
+    [255, 0, 255],
+    [255, 255, 0],
+    [255, 128, 0],
+    [128, 0, 255],
+    [0, 128, 255],
+    [128, 255, 0],
+    [255, 0, 128],
+], dtype=np.uint8)
+
+
+class YoloSegNode(Node):
+    def __init__(self):
+        super().__init__('yolo_seg_node')
+        self.declare_parameter('image_topic', '/image_raw')
+        self.declare_parameter(
+            'model_path',
+            '/home/zuoyou39/ws_yolo_lidar_fusion/src/yolo_seg_node/models/yolov8n-seg.pt')
+        self.declare_parameter('conf_thresh', 0.5)
+        self.declare_parameter('max_instances', 254)
+
+        img_topic = self.get_parameter('image_topic').get_parameter_value().string_value
+        model_path = self.get_parameter('model_path').get_parameter_value().string_value
+        self.conf = self.get_parameter('conf_thresh').get_parameter_value().double_value
+        self.max_instances = self.get_parameter('max_instances').get_parameter_value().integer_value
+
+        self.bridge = CvBridge()
+        self.model = YOLO(model_path)
+
+        self.img_sub = self.create_subscription(Image, img_topic, self.img_callback, 10)
+        # mono8: 0=background, 1..N = instance index+1 (for fusion; values are small)
+        self.seg_mask_pub = self.create_publisher(Image, '/yolo/seg_mask', 10)
+        # bgr8 colorized mask for RViz Image display
+        self.seg_mask_viz_pub = self.create_publisher(Image, '/yolo/seg_mask_viz', 10)
+        # optional overlay on camera image
+        self.seg_overlay_pub = self.create_publisher(Image, '/yolo/seg_overlay', 10)
+        self.instance_info_pub = self.create_publisher(
+            YoloInstanceArray, '/yolo/instance_info', 10)
+        self.get_logger().info(
+            'YOLOv8-seg ready: /yolo/seg_mask (ids) + /yolo/seg_mask_viz + /yolo/seg_overlay')
+
+    def _colorize(self, id_mask: np.ndarray) -> np.ndarray:
+        h, w = id_mask.shape
+        viz = np.zeros((h, w, 3), dtype=np.uint8)
+        ids = np.unique(id_mask)
+        for i in ids:
+            if i == 0:
+                continue
+            color = _PALETTE[int(i) % len(_PALETTE)]
+            if int(i) % len(_PALETTE) == 0:
+                # avoid black for multiples of palette size
+                color = _PALETTE[1]
+            viz[id_mask == i] = color
+        return viz
+
+    def img_callback(self, msg: Image):
+        try:
+            cv_img = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
+        except Exception as e:
+            self.get_logger().error(f'cv bridge err: {e}')
+            return
+
+        results = self.model(cv_img, conf=self.conf, task='segment', verbose=False)
+        h, w = cv_img.shape[:2]
+        id_mask = np.zeros((h, w), dtype=np.uint8)
+        arr = YoloInstanceArray()
+        arr.header = msg.header
+
+        res = results[0]
+        if res.masks is not None and res.boxes is not None:
+            n = min(len(res.boxes), int(self.max_instances))
+            for inst_idx in range(n):
+                box = res.boxes[inst_idx]
+                mask_t = res.masks.data[inst_idx]
+                cls_id = int(box.cls[0].cpu())
+                conf = float(box.conf[0].cpu())
+                xyxy = box.xyxy[0].cpu().numpy()
+                x1, y1, x2, y2 = [float(v) for v in xyxy]
+
+                inst = YoloInstance()
+                inst.cx = 0.5 * (x1 + x2)
+                inst.cy = 0.5 * (y1 + y2)
+                inst.class_id = cls_id
+                inst.conf = conf
+                inst.x1 = x1
+                inst.y1 = y1
+                inst.x2 = x2
+                inst.y2 = y2
+                arr.instances.append(inst)
+
+                m = mask_t.cpu().numpy()
+                # ultralytics mask may be HxW float; ensure 2D
+                if m.ndim > 2:
+                    m = np.squeeze(m)
+                m = cv2.resize(m, (w, h), interpolation=cv2.INTER_NEAREST)
+                id_mask[m > 0.5] = np.uint8(inst_idx + 1)
+
+        # 1) instance-id mask for fusion (do not change semantics)
+        mask_msg = self.bridge.cv2_to_imgmsg(id_mask, encoding='mono8')
+        mask_msg.header = msg.header
+        self.seg_mask_pub.publish(mask_msg)
+
+        # 2) colorized mask for RViz
+        viz = self._colorize(id_mask)
+        viz_msg = self.bridge.cv2_to_imgmsg(viz, encoding='bgr8')
+        viz_msg.header = msg.header
+        self.seg_mask_viz_pub.publish(viz_msg)
+
+        # 3) overlay on RGB for easy check
+        overlay = cv_img.copy()
+        if np.any(id_mask):
+            colored = self._colorize(id_mask)
+            overlay = cv2.addWeighted(cv_img, 0.55, colored, 0.45, 0)
+        ov_msg = self.bridge.cv2_to_imgmsg(overlay, encoding='bgr8')
+        ov_msg.header = msg.header
+        self.seg_overlay_pub.publish(ov_msg)
+
+        self.instance_info_pub.publish(arr)
+
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = YoloSegNode()
+    rclpy.spin(node)
+    node.destroy_node()
+    rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()

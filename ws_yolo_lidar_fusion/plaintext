@@ -1,0 +1,44 @@
+ws_yolo_lidar_fusion/
+├── build/ install/ log/             # colcon 编译产物
+└── src/
+    ├── obstacle_fusion/             # 主融合功能包（C++）
+    │   ├── CMakeLists.txt
+    │   ├── package.xml
+    │   ├── config/
+    │   │   └── fusion_params.yaml   # 全部参数：DBSCAN、匹配阈值d、近距过滤、
+    │   │                            # 栅格分辨率、相机内外参、COCO→type 映射
+    │   ├── include/obstacle_fusion/
+    │   │   ├── adaptive_dbscan.hpp  # 距离自适应半径 DBSCAN
+    │   │   ├── obstacle_cluster.hpp # 激光簇 / 融合障碍数据结构
+    │   │   ├── semantic_match.hpp   # 跨模态匹配（成功→0/1/2；仅激光→3；远语义→4）
+    │   │   └── grid_map_pub.hpp     # 栅格地图生成&发布
+    │   ├── src/
+    │   │   ├── adaptive_dbscan.cpp
+    │   │   ├── obstacle_cluster.cpp
+    │   │   ├── semantic_match.cpp
+    │   │   ├── grid_map_pub.cpp
+    │   │   ├── fusion_node.cpp          # 主融合逻辑：三路同步+投影+匹配+发布
+    │   │   └── obstacle_fusion_main.cpp # 可执行入口（编译为 fusion_node）
+    │   └── launch/
+    │       └── fusion.launch.py         # 启动 fusion_node，加载 fusion_params.yaml
+    │
+    │   # 输入：/scan + /yolo/seg_mask + /yolo/instance_info
+    │   # 输出：/semantic_obstacles  /fusion/occupancy_grid  /fusion/cluster_marker
+    │
+    └── yolo_seg_node/               # YOLOv8-seg Python 节点包
+        ├── package.xml
+        ├── setup.py / setup.cfg     # 入口：yolo_seg_pub
+        ├── yolo_seg_node/
+        │   ├── __init__.py
+        │   └── yolo_seg_publisher.py  # 订阅 /image_raw，推理并发布分割结果
+        ├── launch/
+        │   └── yolo.launch.py         # usb_cam + yolo_seg_pub（设备/分辨率/模型路径）
+        └── models/
+            ├── yolov8n-seg.pt         # 【当前常用】小模型，工控机 CPU 较快
+            └── yolov8x-seg.pt         # 大模型，更准更慢
+
+        # 发布话题：
+        #   /yolo/seg_mask      mono8 实例ID掩码（融合用，0背景，1..N实例）
+        #   /yolo/seg_mask_viz  彩色掩码（RViz 观看）
+        #   /yolo/seg_overlay   RGB 叠加分割
+        #   /yolo/instance_info YoloInstanceArray

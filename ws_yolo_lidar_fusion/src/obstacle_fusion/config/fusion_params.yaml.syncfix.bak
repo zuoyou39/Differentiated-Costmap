@@ -1,0 +1,38 @@
+obstacle_fusion_node:
+  ros__parameters:
+    min_obstacle_range: 0.9  # ignore near-body returns for debug
+    dbscan_k: 0.12
+    min_cluster_points: 5
+    max_lidar_range: 8.0
+    match_threshold_d: 0.6
+    sync_slop_sec: 2.5
+    remote_fake_depth: 5.0
+    wall_min_points: 15
+    wall_min_extent: 0.80
+    grid_resolution: 0.1
+    grid_width: 40.0
+    grid_height: 40.0
+    grid_origin_x: -20.0
+    grid_origin_y: -20.0
+
+    # COCO class_id -> semantic type: 0 static, 1 semi-static, 2 dynamic
+    # person/bike/car/... → dynamic; furniture/bags → semi; signs/hydrants → static
+    semantic_class_ids:   [0, 1, 2, 3, 5, 7, 14, 15, 16, 17, 24, 26, 28, 39, 41, 56, 57, 58, 59, 60, 62, 63, 66, 73, 9, 10, 11, 12, 13]
+    semantic_class_types: [2, 2, 2, 2, 2, 2,  2,  2,  2,  2,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1, 0,  0,  0,  0,  1]
+
+    fx: 535.4
+    fy: 539.2
+    cx: 320.0
+    cy: 240.0
+    k1: 0.0387
+    k2: 0.0747
+    p1: 0.0029
+    p2: -0.0037
+    k3: 0.0
+
+    camera_to_lidar_x: 0.37
+    camera_to_lidar_y: 0.0
+    camera_to_lidar_z: -0.66
+    camera_to_lidar_rpy_r: 0.0
+    camera_to_lidar_rpy_p: 0.05
+    camera_to_lidar_rpy_y: 0.0

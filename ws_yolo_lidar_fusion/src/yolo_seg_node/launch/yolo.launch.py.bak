@@ -1,0 +1,18 @@
+from launch import LaunchDescription
+from launch_ros.actions import Node
+
+def generate_launch_description():
+    return LaunchDescription([
+        Node(
+            package='yolo_seg_node',
+            executable='yolo_seg_pub',
+            name='yolo_seg',
+            parameters=[
+                {"image_topic": "/image_raw"},
+                {"model_path": "/home/zuoyou39/ws_yolo_lidar_fusion/src/yolo_seg_node/models/yolov8n-seg.pt"},
+                {"conf_thresh": 0.5}
+            ],
+            output='screen'
+        )
+    ])
+
