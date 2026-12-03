@@ -1,0 +1,92 @@
+<?xml version="1.0" ?>
+<robot name="my_robot">
+
+    <!-- 这是基础坐标系，通常在地面 -->
+    <link name="base_footprint"/>
+
+    <!-- 这是底盘中心 -->
+    <link name="base_link">
+        <visual>
+            <!-- 如果你底盘中心离地有一段距离，在这里修改 z 值 (例如 0.1) 0.0975+0.015 原本是0.0975,铝金建材0.015-->
+            <origin xyz="0 0 0.0975" rpy="0 0 0" />	
+            <geometry>
+                <!-- 在这里修改你新的底盘长(x) 宽(y) 高(z) -->
+                <box size="0.48 0.40 0.055"/>
+            </geometry>
+            <material name="white">
+                <color rgba="1 1 1 1"/>
+            </material>
+        </visual>
+    </link>
+
+    <!-- 定义 base_footprint 到 base_link 的固定关节 -->
+    <joint name="base_footprint_joint" type="fixed">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <parent link="base_footprint"/>
+        <child link="base_link"/>
+    </joint>
+
+    <!-- ================= 轮子定义 ================= -->
+    <!-- 你需要根据新的底盘尺寸，修改下面 4 个轮子 joint 里的 xyz 坐标 -->
+    
+    <joint name="left_wheel_joint" type="continuous">
+        <origin xyz="-0.175 0.188 0.0375" rpy="1.57 0 0"/>
+        <parent link="base_link"/>
+        <child link="left_wheel_link"/>
+        <axis xyz="0 1 0"/>
+    </joint>
+    <link name="left_wheel_link">
+        <visual>
+            <geometry>
+                <cylinder radius="0.0375" length = "0.03"/>
+            </geometry>
+            <material name="black"><color rgba="0 0 0 1"/></material>
+        </visual>
+    </link>
+
+    <joint name="right_wheel_joint" type="continuous">
+        <origin xyz="-0.175 -0.188 0.0375" rpy="1.57 0 0"/>
+        <parent link="base_link"/>
+        <child link="right_wheel_link"/>
+        <axis xyz="0 1 0"/>
+    </joint>
+    <link name="right_wheel_link">
+        <visual>
+            <geometry>
+                <cylinder radius="0.0375" length = "0.03"/>
+            </geometry>
+            <material name="black"><color rgba="0 0 0 1"/></material>
+        </visual>
+    </link>
+
+    <joint name="left_front_joint" type="continuous">
+        <origin xyz="0.175 0.188 0.0375" rpy="1.57 0 0"/>
+        <parent link="base_link"/>
+        <child link="left_front_link"/>
+        <axis xyz="0 1 0"/>
+    </joint>
+    <link name="left_front_link">
+        <visual>
+            <geometry>
+                <cylinder radius="0.0375" length = "0.03"/>
+            </geometry>
+            <material name="black"><color rgba="0 0 0 1"/></material>
+        </visual>
+    </link>
+
+    <joint name="right_front_joint" type="continuous">
+        <origin xyz="0.175 -0.188 0.0375" rpy="1.57 0 0"/>
+        <parent link="base_link"/>
+        <child link="right_front_link"/>
+        <axis xyz="0 1 0"/>
+    </joint>
+    <link name="right_front_link">
+        <visual>
+            <geometry>
+                <cylinder radius="0.0375" length = "0.03"/>
+            </geometry>
+            <material name="black"><color rgba="0 0 0 1"/></material>
+        </visual>
+    </link>
+
+</robot>
